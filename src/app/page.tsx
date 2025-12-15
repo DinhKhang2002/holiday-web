@@ -1,65 +1,86 @@
-import Image from "next/image";
+"use client";
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Upload, Gift, Heart, Calendar, Snowflake } from 'lucide-react';
 
-export default function Home() {
+export default function CreateCard() {
+  const router = useRouter();
+  const [formData, setFormData] = useState({
+    sender: '', receiver: '', message: '', theme: 'christmas', images: [] as string[]
+  });
+  const [loading, setLoading] = useState(false);
+
+  // Xử lý upload ảnh chuyển sang Base64
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files) {
+      const files = Array.from(e.target.files).slice(0, 5); // Tối đa 5
+      const promises = files.map(file => {
+        return new Promise<string>((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result as string);
+          reader.readAsDataURL(file);
+        });
+      });
+      Promise.all(promises).then(imgs => setFormData({ ...formData, images: imgs }));
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    const res = await fetch('/api/card', {
+        method: 'POST',
+        body: JSON.stringify(formData),
+    });
+    const data = await res.json();
+    setLoading(false);
+    if (data.id) router.push(`/view/${data.id}`);
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="min-h-screen bg-gray-50 p-4 flex items-center justify-center">
+      <form onSubmit={handleSubmit} className="bg-white p-6 rounded-2xl shadow-xl w-full max-w-lg space-y-4">
+        <h1 className="text-2xl font-bold text-center text-gray-800">Tạo Thiệp Lễ Hội 💌</h1>
+        
+        <div className="grid grid-cols-2 gap-4">
+          <input required placeholder="Người gửi" className="border p-3 rounded-lg" value={formData.sender}
+            onChange={e => setFormData({...formData, sender: e.target.value})} />
+          <input required placeholder="Người nhận" className="border p-3 rounded-lg" value={formData.receiver}
+            onChange={e => setFormData({...formData, receiver: e.target.value})} />
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+        <textarea required placeholder="Lời chúc yêu thương..." className="border p-3 rounded-lg w-full h-24" value={formData.message}
+            onChange={e => setFormData({...formData, message: e.target.value})} />
+
+        {/* Chọn chủ đề */}
+        <div className="grid grid-cols-4 gap-2">
+            {[
+                { id: 'christmas', icon: <Snowflake />, color: 'bg-red-500' },
+                { id: 'tet', icon: <Gift />, color: 'bg-yellow-500' }, // Giả lập icon tet
+                { id: 'valentine', icon: <Heart />, color: 'bg-pink-500' },
+                { id: 'newyear', icon: <Calendar />, color: 'bg-blue-600' },
+            ].map((t) => (
+                <button type="button" key={t.id}
+                    onClick={() => setFormData({...formData, theme: t.id})}
+                    className={`p-3 rounded-xl flex justify-center text-white ${formData.theme === t.id ? 'ring-4 ring-offset-2 ring-gray-300' : 'opacity-70'} ${t.color}`}
+                >
+                    {t.icon}
+                </button>
+            ))}
         </div>
-      </main>
+
+        {/* Upload Ảnh */}
+        <div className="border-2 border-dashed p-4 rounded-lg text-center cursor-pointer hover:bg-gray-50 relative">
+            <input type="file" multiple accept="image/*" onChange={handleImageUpload} className="absolute inset-0 opacity-0 cursor-pointer" />
+            <Upload className="mx-auto text-gray-400 mb-2" />
+            <p className="text-sm text-gray-500">Chọn tối đa 5 ảnh kỷ niệm</p>
+            <p className="text-xs text-blue-500 mt-1">{formData.images.length} ảnh đã chọn</p>
+        </div>
+
+        <button disabled={loading} type="submit" className="w-full bg-linear-to-r from-purple-500 to-pink-500 text-white p-3 rounded-xl font-bold text-lg hover:shadow-lg transition">
+            {loading ? 'Đang tạo phép màu...' : 'Tạo Thiệp Ngay ✨'}
+        </button>
+      </form>
     </div>
   );
 }

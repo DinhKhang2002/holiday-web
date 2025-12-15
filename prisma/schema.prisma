@@ -1,0 +1,19 @@
+// prisma/schema.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite" // Dùng sqlite cho dễ chạy demo, deploy thì đổi sang postgresql
+  url      = env("DATABASE_URL")
+}
+
+model Card {
+  id        String   @id @default(cuid())
+  sender    String
+  receiver  String
+  message   String
+  theme     String   // "christmas", "newyear", "valentine", "tet"
+  images    String   // Lưu JSON string của array ảnh (URL hoặc Base64)
+  createdAt DateTime @default(now())
+}
