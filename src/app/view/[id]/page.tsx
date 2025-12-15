@@ -1,17 +1,7 @@
 "use client";
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import ChristmasTheme from '@/components/themes/ChristmasTheme';
-import TetTheme from '@/components/themes/TetTheme';
-import ValentineTheme from '@/components/themes/ValentineTheme';
-import NewYearTheme from '@/components/themes/NewYearTheme';
-
-const themeMap = {
-  christmas: ChristmasTheme,
-  tet: TetTheme,
-  valentine: ValentineTheme,
-  newyear: NewYearTheme,
-} as const;
+import CardViewer from '@/components/CardViewer';
 
 export default function CardViewPage() {
   const params = useParams();
@@ -40,24 +30,21 @@ export default function CardViewPage() {
   }, [id]);
 
   if (loading) {
-    return <div className="w-full h-dvh flex items-center justify-center">Loading...</div>;
+    return <div className="flex h-dvh w-full items-center justify-center text-sm text-gray-200">Đang mở thiệp...</div>;
   }
 
   if (!card) {
-    return <div className="w-full h-dvh flex items-center justify-center">Card not found</div>;
+    return <div className="flex h-dvh w-full items-center justify-center text-sm text-gray-200">Thiệp không tồn tại hoặc đã bị xóa.</div>;
   }
 
-  // Format card data
   const formattedCard = {
+    id: card.id,
     sender: card.sender,
     receiver: card.receiver,
     message: card.message,
-    images: Array.isArray(card.images) ? card.images : JSON.parse(card.images),
+    theme: card.theme,
+    images: Array.isArray(card.images) ? card.images : JSON.parse(card.images ?? '[]'),
   };
 
-  // Get the appropriate theme component
-  const ThemeComponent =
-    themeMap[card.theme as keyof typeof themeMap] || ChristmasTheme;
-
-  return <ThemeComponent data={formattedCard} />;
+  return <CardViewer data={formattedCard} />;
 }

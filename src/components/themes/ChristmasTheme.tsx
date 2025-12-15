@@ -1,10 +1,43 @@
 "use client";
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export default function ChristmasTheme({ data }: any) {
   const [step, setStep] = useState(0);
   const totalSteps = 2 + data.images.length;
+
+  const viewportWidth = typeof window !== 'undefined' ? window.innerWidth : 360;
+  const viewportHeight = typeof window !== 'undefined' ? window.innerHeight : 640;
+
+  const [audio, setAudio] = useState<HTMLAudioElement | null>(null);
+  const [isPlaying, setIsPlaying] = useState(true);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const bgm = new Audio('/audio/christmas.mp3');
+    bgm.volume = 0.6;
+    bgm.play().catch(() => {
+      setIsPlaying(false);
+    });
+    setAudio(bgm);
+
+    return () => {
+      bgm.pause();
+    };
+  }, []);
+
+  const toggleMusic = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!audio) return;
+    if (isPlaying) {
+      audio.pause();
+      setIsPlaying(false);
+    } else {
+      audio.play().catch(() => undefined);
+      setIsPlaying(true);
+    }
+  };
 
   const nextStep = () => setStep((prev) => (prev + 1) % totalSteps);
 
@@ -24,13 +57,21 @@ export default function ChristmasTheme({ data }: any) {
           <motion.div
             key={i}
             className="absolute bg-white rounded-full opacity-70"
-            initial={{ y: -10, x: Math.random() * window.innerWidth }}
-            animate={{ y: window.innerHeight + 10 }}
+            initial={{ y: -10, x: Math.random() * viewportWidth }}
+            animate={{ y: viewportHeight + 10 }}
             transition={{ repeat: Infinity, duration: 3 + Math.random() * 5, delay: Math.random() * 5, ease: "linear" }}
             style={{ width: Math.random() * 6 + 2, height: Math.random() * 6 + 2 }}
           />
         ))}
       </div>
+
+      {/* Nút điều khiển nhạc */}
+      <button
+        onClick={toggleMusic}
+        className="absolute bottom-4 right-4 z-20 rounded-full bg-white/20 px-3 py-1 text-xs font-semibold backdrop-blur border border-white/40 hover:bg-white/30 transition"
+      >
+        {isPlaying ? '🔊 Đang phát' : '🔈 Bật nhạc'}
+      </button>
 
       <AnimatePresence mode="wait">
         {step === 0 && (

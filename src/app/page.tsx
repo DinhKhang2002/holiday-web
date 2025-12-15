@@ -1,86 +1,41 @@
-"use client";
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { Upload, Gift, Heart, Calendar, Snowflake } from 'lucide-react';
+import CardForm from '@/components/CardForm';
 
-export default function CreateCard() {
-  const router = useRouter();
-  const [formData, setFormData] = useState({
-    sender: '', receiver: '', message: '', theme: 'christmas', images: [] as string[]
-  });
-  const [loading, setLoading] = useState(false);
-
-  // Xử lý upload ảnh chuyển sang Base64
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files) {
-      const files = Array.from(e.target.files).slice(0, 5); // Tối đa 5
-      const promises = files.map(file => {
-        return new Promise<string>((resolve) => {
-          const reader = new FileReader();
-          reader.onloadend = () => resolve(reader.result as string);
-          reader.readAsDataURL(file);
-        });
-      });
-      Promise.all(promises).then(imgs => setFormData({ ...formData, images: imgs }));
-    }
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    const res = await fetch('/api/card', {
-        method: 'POST',
-        body: JSON.stringify(formData),
-    });
-    const data = await res.json();
-    setLoading(false);
-    if (data.id) router.push(`/view/${data.id}`);
-  };
-
+export default function CreateCardPage() {
   return (
-    <div className="min-h-screen bg-gray-50 p-4 flex items-center justify-center">
-      <form onSubmit={handleSubmit} className="bg-white p-6 rounded-2xl shadow-xl w-full max-w-lg space-y-4">
-        <h1 className="text-2xl font-bold text-center text-gray-800">Tạo Thiệp Lễ Hội 💌</h1>
-        
-        <div className="grid grid-cols-2 gap-4">
-          <input required placeholder="Người gửi" className="border p-3 rounded-lg" value={formData.sender}
-            onChange={e => setFormData({...formData, sender: e.target.value})} />
-          <input required placeholder="Người nhận" className="border p-3 rounded-lg" value={formData.receiver}
-            onChange={e => setFormData({...formData, receiver: e.target.value})} />
-        </div>
+    <main className="min-h-screen bg-[radial-gradient(circle_at_top,_#ffe4e6,_transparent_60%),_radial-gradient(circle_at_bottom,_#22d3ee,_transparent_55%)]">
+      <div className="relative mx-auto flex min-h-screen max-w-6xl flex-col items-center justify-center gap-10 px-4 py-10 md:flex-row md:gap-12">
+        {/* Hero / giới thiệu */}
+        <section className="flex w-full flex-1 flex-col items-center md:items-start text-center md:text-left space-y-6">
+          <span className="inline-flex items-center gap-2 rounded-full bg-white/70 px-4 py-1 text-xs font-semibold text-sky-600 shadow-sm backdrop-blur">
+            Thiệp online cho mọi dịp lễ lớn
+          </span>
+          <h1 className="text-balance text-4xl font-extrabold leading-tight text-slate-900 drop-shadow-sm md:text-5xl">
+            Gửi trọn{" "}
+            <span className="bg-linear-to-r from-pink-500 via-red-500 to-yellow-400 bg-clip-text text-transparent">
+              lời chúc
+            </span>{" "}
+            qua những{" "}
+            <span className="bg-linear-to-r from-emerald-400 to-sky-500 bg-clip-text text-transparent">
+              thiệp web sống động
+            </span>
+          </h1>
+          <p className="max-w-xl text-sm text-slate-600 md:text-base">
+            Chọn chủ đề Giáng sinh, Năm mới, Lễ tình nhân hay Tết Nguyên Đán, thêm lời chúc
+            và hình kỷ niệm. Thiệp sẽ hiển thị dưới dạng slide tương tác và có thể chia sẻ qua QR.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-3 md:justify-start text-xs md:text-sm">
+            <span className="rounded-full bg-white/70 px-3 py-1 text-slate-600 shadow">🎄 Giáng sinh</span>
+            <span className="rounded-full bg-white/70 px-3 py-1 text-slate-600 shadow">🎆 Năm mới</span>
+            <span className="rounded-full bg-white/70 px-3 py-1 text-slate-600 shadow">💖 Lễ tình nhân</span>
+            <span className="rounded-full bg-white/70 px-3 py-1 text-slate-600 shadow">🧧 Tết Nguyên Đán</span>
+          </div>
+        </section>
 
-        <textarea required placeholder="Lời chúc yêu thương..." className="border p-3 rounded-lg w-full h-24" value={formData.message}
-            onChange={e => setFormData({...formData, message: e.target.value})} />
-
-        {/* Chọn chủ đề */}
-        <div className="grid grid-cols-4 gap-2">
-            {[
-                { id: 'christmas', icon: <Snowflake />, color: 'bg-red-500' },
-                { id: 'tet', icon: <Gift />, color: 'bg-yellow-500' }, // Giả lập icon tet
-                { id: 'valentine', icon: <Heart />, color: 'bg-pink-500' },
-                { id: 'newyear', icon: <Calendar />, color: 'bg-blue-600' },
-            ].map((t) => (
-                <button type="button" key={t.id}
-                    onClick={() => setFormData({...formData, theme: t.id})}
-                    className={`p-3 rounded-xl flex justify-center text-white ${formData.theme === t.id ? 'ring-4 ring-offset-2 ring-gray-300' : 'opacity-70'} ${t.color}`}
-                >
-                    {t.icon}
-                </button>
-            ))}
-        </div>
-
-        {/* Upload Ảnh */}
-        <div className="border-2 border-dashed p-4 rounded-lg text-center cursor-pointer hover:bg-gray-50 relative">
-            <input type="file" multiple accept="image/*" onChange={handleImageUpload} className="absolute inset-0 opacity-0 cursor-pointer" />
-            <Upload className="mx-auto text-gray-400 mb-2" />
-            <p className="text-sm text-gray-500">Chọn tối đa 5 ảnh kỷ niệm</p>
-            <p className="text-xs text-blue-500 mt-1">{formData.images.length} ảnh đã chọn</p>
-        </div>
-
-        <button disabled={loading} type="submit" className="w-full bg-linear-to-r from-purple-500 to-pink-500 text-white p-3 rounded-xl font-bold text-lg hover:shadow-lg transition">
-            {loading ? 'Đang tạo phép màu...' : 'Tạo Thiệp Ngay ✨'}
-        </button>
-      </form>
-    </div>
+        {/* Form tạo thiệp */}
+        <section className="flex w-full flex-1 items-center justify-center">
+          <CardForm />
+        </section>
+      </div>
+    </main>
   );
 }

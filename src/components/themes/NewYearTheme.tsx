@@ -1,11 +1,42 @@
 "use client";
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export default function NewYearTheme({ data }: any) {
   const [step, setStep] = useState(0);
   const totalSteps = 2 + data.images.length;
   const nextStep = () => setStep((prev) => (prev + 1) % totalSteps);
+
+  const [audio, setAudio] = useState<HTMLAudioElement | null>(null);
+  const [isPlaying, setIsPlaying] = useState(true);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const bgm = new Audio('/audio/newyear.mp3'); // đặt file vào public/audio/newyear.mp3
+    bgm.loop = true;
+    bgm.volume = 0.6;
+    bgm.play().catch(() => {
+      setIsPlaying(false);
+    });
+    setAudio(bgm);
+
+    return () => {
+      bgm.pause();
+    };
+  }, []);
+
+  const toggleMusic = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!audio) return;
+    if (isPlaying) {
+      audio.pause();
+      setIsPlaying(false);
+    } else {
+      audio.play().catch(() => undefined);
+      setIsPlaying(true);
+    }
+  };
 
   return (
     <div onClick={nextStep} className="w-full h-dvh bg-slate-900 text-white relative overflow-hidden cursor-pointer font-mono">
@@ -23,6 +54,14 @@ export default function NewYearTheme({ data }: any) {
         animate={{ scale: [0, 15], opacity: [1, 0] }}
         transition={{ duration: 2, repeat: Infinity, delay: 0.5 }}
       />
+
+      {/* Nút điều khiển nhạc */}
+      <button
+        onClick={toggleMusic}
+        className="absolute bottom-4 right-4 z-20 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold backdrop-blur border border-white/40 hover:bg-white/20 transition"
+      >
+        {isPlaying ? '🔊 Nhạc countdown' : '🔈 Bật nhạc'}
+      </button>
 
       <AnimatePresence mode="wait">
         {step === 0 && (

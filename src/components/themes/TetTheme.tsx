@@ -1,11 +1,42 @@
 "use client";
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export default function TetTheme({ data }: any) {
   const [step, setStep] = useState(0);
   const totalSteps = 2 + data.images.length;
   const nextStep = () => setStep((prev) => (prev + 1) % totalSteps);
+
+  const [audio, setAudio] = useState<HTMLAudioElement | null>(null);
+  const [isPlaying, setIsPlaying] = useState(true);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const bgm = new Audio('/audio/tet.mp3'); // đặt file vào public/audio/tet.mp3
+    bgm.loop = true;
+    bgm.volume = 0.6;
+    bgm.play().catch(() => {
+      setIsPlaying(false);
+    });
+    setAudio(bgm);
+
+    return () => {
+      bgm.pause();
+    };
+  }, []);
+
+  const toggleMusic = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!audio) return;
+    if (isPlaying) {
+      audio.pause();
+      setIsPlaying(false);
+    } else {
+      audio.play().catch(() => undefined);
+      setIsPlaying(true);
+    }
+  };
 
   return (
     <div onClick={nextStep} className="w-full h-dvh bg-red-700 text-yellow-300 relative overflow-hidden cursor-pointer font-sans">
@@ -15,6 +46,14 @@ export default function TetTheme({ data }: any) {
       {/* Trang trí hoa mai/đào */}
       <motion.div animate={{ rotate: 360 }} transition={{ duration: 20, repeat: Infinity, ease: "linear" }} className="absolute -top-20 -right-20 text-9xl opacity-30">🌸</motion.div>
       <motion.div animate={{ rotate: -360 }} transition={{ duration: 25, repeat: Infinity, ease: "linear" }} className="absolute -bottom-20 -left-20 text-9xl opacity-30">🌼</motion.div>
+
+      {/* Nút điều khiển nhạc */}
+      <button
+        onClick={toggleMusic}
+        className="absolute bottom-4 right-4 z-20 rounded-full bg-red-600/80 px-3 py-1 text-xs font-semibold text-yellow-200 shadow-md border border-yellow-400/60 hover:bg-red-600 transition"
+      >
+        {isPlaying ? '🔊 Nhạc Xuân' : '🔈 Bật nhạc'}
+      </button>
 
       <AnimatePresence mode="wait">
         {step === 0 && (
